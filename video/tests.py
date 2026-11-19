@@ -216,6 +216,9 @@ class CameraLifecycleTests(SimpleTestCase):
 @override_settings(ROOT_URLCONF='video.urls')
 class VideoEndpointTests(SimpleTestCase):
     def setUp(self):
+        authenticated = patch('users.middleware.current_user', return_value=object())
+        authenticated.start()
+        self.addCleanup(authenticated.stop)
         for target, value in [('_get_request_user', Mock(return_value=SimpleNamespace(is_advanced=True))), ('camera_manager', Mock())]:
             patcher = patch.object(video_views, target, value)
             patcher.start()

@@ -6,6 +6,11 @@ from unittest.mock import patch
 class NavigatorCsrfTests(SimpleTestCase):
     origin = 'https://l1z00505038.zicp.fun'
 
+    def setUp(self):
+        authenticated = patch('users.middleware.current_user', return_value=object())
+        authenticated.start()
+        self.addCleanup(authenticated.stop)
+
     def client_with_csrf(self):
         client = Client(enforce_csrf_checks=True)
         client.get('/csrf/', HTTP_HOST='localhost:8084')

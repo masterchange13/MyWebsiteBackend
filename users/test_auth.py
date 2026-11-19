@@ -36,6 +36,12 @@ class AuthenticationTests(TestCase):
         self.assertEqual(response.json()['message'], '用户名已存在')
 
     def test_username_availability_requires_query_parameter(self):
+        self.assertEqual(self.client.get('/users/detail/', {'username': self.user.username}).status_code, 401)
+        available = self.client.get('/users/check-username/', {'username': self.user.username})
+        self.assertEqual(available.json()['data'], {'exists': True})
+        session = self.client.session
+        session['user'] = self.user.username
+        session.save()
         self.assertEqual(self.client.get('/users/detail/').status_code, 400)
         response = self.client.get('/users/detail/', {'username': self.user.username})
         self.assertEqual(response.status_code, 200)

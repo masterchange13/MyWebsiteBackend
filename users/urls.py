@@ -2,8 +2,10 @@ from django.urls import path
 from users import views
 from users import avatar
 from users.language import language_preference
+from users.availability import check_username
 
 urlpatten = [
+        path('check-username/', check_username),
         path('language/', language_preference),
         path('avatar/', avatar.update_avatar),
         path('avatar/<int:user_id>/', avatar.get_avatar),

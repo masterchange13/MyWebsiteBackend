@@ -107,6 +107,10 @@ export DJANGO_PUBLIC_ORIGINS='https://你的域名,https://备用域名'
 
 ## 验证
 
+### 全站登录拦截
+
+前端进入任何功能页面前向 `/users/me/` 验证服务器会话，登录页和注册页除外；未登录或过期会返回登录页，登录后恢复安全的站内返回地址。功能接口及媒体下载通过 `users.middleware.WebsiteLoginMiddleware` 统一验证登录；外观、CSRF、语言和仅返回 `exists` 的用户名查重保留公开访问。管理后台保留 Django 自身的认证。聊天 WebSocket 必须有有效的服务器会话，URL 用户名不能替代登录凭证；收发消息时继续验证会话。此更新无新增数据库迁移，部署时需要同时更新前后端并重启后端。
+
 ### 账号语言与插件安装
 
 执行 `python manage.py migrate` 添加 `users_user.language`，取值为 `zh-CN` 或 `en`，已有账号默认中文。`GET/POST /users/language/` 按当前会话读取和保存偏好，POST 保留 CSRF 校验，不接受其他用户的 ID。登录后使用账号的数据库设置，注册时继承登录前选择的语言；游客选择保存在当前服务端会话中。
