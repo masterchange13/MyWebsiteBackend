@@ -6,6 +6,7 @@ from django.http import JsonResponse, HttpResponse
 
 from chat.services import presence_service
 from users.models.user_model import User
+from users.avatar import avatar_url
 from django.contrib.auth.hashers import check_password, make_password
 
 ONLINE_BROADCAST_GROUP = "chat_online_broadcast"
@@ -78,6 +79,7 @@ def login(request):
 
     if ok:
         request.session['user'] = username
+        request.session['language'] = u.language
         presence_service.mark_login(username)
         _broadcast_online_status(username, True)
         _broadcast_online_snapshot()
@@ -100,6 +102,8 @@ def get_me(request):
         'email': u.email,
         'created_time': u.created_time.isoformat() if u.created_time else None,
         'is_advanced': u.is_advanced,
+        'avatar_url': avatar_url(u),
+        'language': u.language,
     }
     return JsonResponse({'code': 200, 'message': 'success', 'data': data})
 
@@ -122,6 +126,7 @@ def get_user_detail(request, user_id=None):
             'email': u.email,
             'created_time': u.created_time.isoformat() if u.created_time else None,
             'is_advanced': u.is_advanced,
+            'avatar_url': avatar_url(u),
         }
         return JsonResponse({'code': 200, 'message': 'success', 'data': data})
     except User.DoesNotExist:
@@ -138,7 +143,8 @@ def register(request):
         return JsonResponse({'code': 409, 'message': '用户名已存在', 'data': {}}, status=409)
     if User.objects.filter(email=email).exists():
         return JsonResponse({'code': 409, 'message': '邮箱已存在', 'data': {}}, status=409)
-    u = User.objects.create(username=username, password=make_password(password), email=email)
+    language = request.session.get('language', 'zh-CN')
+    u = User.objects.create(username=username, password=make_password(password), email=email, language=language if language in ('zh-CN', 'en') else 'zh-CN')
     return JsonResponse({'code': 200, 'message': '注册成功', 'data': {'id': u.id, 'username': u.username, 'email': u.email}})
 
 def update_user(request):
@@ -158,12 +164,16 @@ def update_user(request):
     email = data.get('email')
     password = data.get('password')
 
+    changed_fields = []
     if email:
         u.email = email
+        changed_fields.append('email')
     if password:
         u.password = make_password(password)
+        changed_fields.append('password')
 
-    u.save()
+    if changed_fields:
+        u.save(update_fields=changed_fields)
     return JsonResponse({'code': 200, 'message': '更新成功', 'data': {
         'id': u.id,
         'username': u.username,

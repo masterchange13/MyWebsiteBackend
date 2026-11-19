@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'video.apps.VideoConfig',
     'terminal.apps.TerminalConfig',
     'ebooks.apps.EbooksConfig',
+    'plugins.apps.PluginsConfig',
     'chat',
     'document',
     'file',
@@ -66,6 +67,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'plugins.access.InstalledPluginMiddleware',
 ]
 
 ROOT_URLCONF = 'MyWebsiteBackend.urls'
@@ -161,6 +163,7 @@ TERMINAL_WORKDIR = os.environ.get('TERMINAL_WORKDIR', str(BASE_DIR))
 TERMINAL_SHELL = os.environ.get('TERMINAL_SHELL', '')
 TERMINAL_IDLE_TIMEOUT = max(60, int(os.environ.get('TERMINAL_IDLE_TIMEOUT', '600')))
 EBOOK_MAX_UPLOAD_MB = max(1, int(os.environ.get('EBOOK_MAX_UPLOAD_MB', '50')))
+AVATAR_ROOT = os.environ.get('AVATAR_ROOT', str(BASE_DIR / 'media' / 'avatars'))
 
 ALLOWED_HOSTS = ['*']
 

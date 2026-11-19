@@ -6,12 +6,14 @@ from django.core.management import call_command
 from django.test import TestCase
 
 from users.models.user_model import User
+from plugins.testing import install_tools
 from video import views
 
 
 class UserLevelTests(TestCase):
     def setUp(self):
         self.user = User.objects.create(username='level-user', email='level@example.test', password='unused')
+        install_tools(self.user, '/video', '/terminal')
         session = self.client.session
         session['user'] = self.user.username
         session.save()
@@ -49,6 +51,20 @@ class UserLevelTests(TestCase):
             stream = iter(response.streaming_content)
             self.assertIn(b'jpeg', next(stream))
             User.objects.filter(pk=self.user.pk).update(is_advanced=False)
+            with patch.object(views.time, 'monotonic', return_value=1e20):
+                self.assertEqual(list(stream), [])
+            manager.unsubscribe.assert_called_once()
+            response.close()
+
+    def test_camera_stream_stops_after_uninstall(self):
+        from plugins.models import Installation
+        User.objects.filter(pk=self.user.pk).update(is_advanced=True)
+        with patch.object(views, 'camera_manager') as manager:
+            manager.wait_frame.return_value = (1, b'jpeg')
+            response = self.client.get('/video_feed/')
+            stream = iter(response.streaming_content)
+            self.assertIn(b'jpeg', next(stream))
+            Installation.objects.filter(user=self.user, plugin__target='/video').delete()
             with patch.object(views.time, 'monotonic', return_value=1e20):
                 self.assertEqual(list(stream), [])
             manager.unsubscribe.assert_called_once()

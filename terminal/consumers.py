@@ -15,6 +15,7 @@ from django.core.cache import cache
 
 from terminal.access import current_user, allowed, refresh_user
 from terminal.console import Console
+from plugins.access import builtin_installed
 
 logger = logging.getLogger(__name__)
 LEASE_TIMEOUT = 45
@@ -54,6 +55,9 @@ class TerminalConsumer(AsyncWebsocketConsumer):
             return
         user = await database_sync_to_async(current_user)(self.scope.get('session'))
         if not allowed(user) or payload.get('uid') != getattr(user, 'pk', None):
+            await self.close(code=4403)
+            return
+        if not await database_sync_to_async(builtin_installed)(user, '/terminal'):
             await self.close(code=4403)
             return
         if payload.get('sid') != self.scope['session'].session_key or not payload.get('nonce'):
@@ -117,7 +121,7 @@ class TerminalConsumer(AsyncWebsocketConsumer):
             while True:
                 if time.monotonic() - self.last_auth_check >= 5:
                     user = await database_sync_to_async(refresh_user)(self.scope.get('session'))
-                    if not allowed(user):
+                    if not allowed(user) or not await database_sync_to_async(builtin_installed)(user, '/terminal'):
                         await self.send(text_data=json.dumps({'type': 'error', 'message': '终端权限已撤销或登录已失效，连接已关闭。'}))
                         break
                     self.last_auth_check = time.monotonic()

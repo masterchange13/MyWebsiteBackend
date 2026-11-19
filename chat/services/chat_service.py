@@ -7,10 +7,11 @@ from chat.services import presence_service
 
 def _serialize_users(online_usernames: set[str]):
     data = []
-    for user in User.objects.values('id', 'username', 'email'):
+    for user in User.objects.values('id', 'username', 'email', 'avatar'):
         data.append({
             'id': user['id'],
             'username': user['username'],
+            'avatar_url': f"/api/users/avatar/{user['id']}/?v={user['avatar'][:-4]}" if user['avatar'] else '',
             'email': user['email'],
             'online': user['username'] in online_usernames,
         })

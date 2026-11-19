@@ -10,8 +10,9 @@ import json
 from config.models import Feedback, WebsiteSetting
 from users.models.user_model import User
 
-DEFAULT_TOP_LEVEL_ORDER = ['media', 'tools', 'chat', 'navigator', 'blog', 'guide', 'feedback', 'author', 'siteSettings', 'systemMonitor']
+DEFAULT_TOP_LEVEL_ORDER = ['media', 'tools', 'entertainment', 'plugins', 'chat', 'navigator', 'appLauncher', 'blog', 'guide', 'feedback', 'author', 'siteSettings', 'systemMonitor']
 DEFAULT_SUBMENU_ORDERS = {
+    'entertainment': ['calligraphy', 'sealCarving'],
     'media': ['video', 'document', 'music', 'ebooks', 'transfer', 'todoList'],
     'tools': ['agent', 'qiMen', 'timer', 'calculator', 'decision', 'email', 'timetable', 'terminal'],
 }
@@ -35,9 +36,18 @@ def csrf(request):
 
 
 def csrf_failure(request, reason=''):
+    if reason.startswith(('Origin checking failed', 'Referer checking failed')):
+        reason_code = 'origin_mismatch'
+        message = '访问地址与服务器校验不匹配，请联系管理员检查代理是否保留了访问域名、端口和 HTTPS 协议。'
+    elif reason in ('CSRF cookie not set.', 'CSRF token missing.'):
+        reason_code = 'token_missing'
+        message = '页面验证信息缺失，请允许本站使用 Cookie，刷新页面后重新提交。'
+    else:
+        reason_code = 'token_invalid'
+        message = '页面验证已失效，请刷新页面后重新提交。'
     return JsonResponse({
-        'code': 403, 'error': 'csrf_failed', 'data': {},
-        'message': '请求未通过 CSRF 校验，请刷新页面重试；若仍失败，请检查访问域名和 HTTPS 代理配置。',
+        'code': 403, 'error': 'csrf_failed', 'reason_code': reason_code, 'data': {},
+        'message': message,
     }, status=403)
 
 def _get_request_user(request):
@@ -73,6 +83,7 @@ def _normalize_settings_payload(data):
     payload['top_level_order'] = _normalize_order(data.get('top_level_order'), DEFAULT_TOP_LEVEL_ORDER)
     submenu_orders = data.get('submenu_orders') if isinstance(data.get('submenu_orders'), dict) else {}
     payload['submenu_orders'] = {
+        'entertainment': _normalize_order(submenu_orders.get('entertainment'), DEFAULT_SUBMENU_ORDERS['entertainment']),
         'media': _normalize_order(submenu_orders.get('media'), DEFAULT_SUBMENU_ORDERS['media']),
         'tools': _normalize_order(submenu_orders.get('tools'), DEFAULT_SUBMENU_ORDERS['tools']),
     }

@@ -6,6 +6,7 @@ from channels.db import database_sync_to_async
 from video.camera import CameraError, camera_manager, stream_frames, async_stream_frames
 from users.models.user_model import User
 from users.access import refresh_user
+from plugins.access import builtin_installed
 
 
 def _get_request_user(request):
@@ -32,7 +33,7 @@ def _stream_permission(request):
             return True
         user = refresh_user(request.session)
         last_check = now
-        return bool(user and user.is_advanced)
+        return bool(user and user.is_advanced and builtin_installed(user, '/video'))
 
     return check
 

@@ -1,7 +1,12 @@
 from django.urls import path
 from users import views
+from users import avatar
+from users.language import language_preference
 
 urlpatten = [
+        path('language/', language_preference),
+        path('avatar/', avatar.update_avatar),
+        path('avatar/<int:user_id>/', avatar.get_avatar),
         path('login/', views.login),
         path('logout/', views.logout),
         path('test/', views.test),

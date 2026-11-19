@@ -15,6 +15,7 @@ from django.core.management import call_command, CommandError
 from django.test import Client, TestCase, TransactionTestCase, override_settings
 
 from users.models.user_model import User
+from plugins.testing import install_tools
 from .routing import websocket_urlpatterns
 
 
@@ -22,6 +23,7 @@ class TerminalApiTests(TestCase):
     def setUp(self):
         cache.clear()
         self.user = User.objects.create(username='terminal-owner', password='unused', email='owner@example.test', is_advanced=True)
+        install_tools(self.user, '/terminal')
 
     def login(self, user):
         session = self.client.session
@@ -147,7 +149,8 @@ class FakeConsole:
 class TerminalSocketTests(TransactionTestCase):
     def setUp(self):
         cache.clear()
-        User.objects.create(username='terminal-owner', password='unused', email='socket@example.test', is_advanced=True)
+        user = User.objects.create(username='terminal-owner', password='unused', email='socket@example.test', is_advanced=True)
+        install_tools(user, '/terminal')
         session = self.client.session
         session['user'] = 'terminal-owner'
         session.save()
@@ -161,6 +164,15 @@ class TerminalSocketTests(TransactionTestCase):
             '/terminal/ws/?token=' + (token if token is not None else self.token),
             headers=[(b'origin', origin.encode()), (b'host', b'localhost:8084'), (b'cookie', cookie if cookie is not None else self.cookie)],
         )
+
+    async def test_uninstall_rejects_a_previously_issued_token(self):
+        from plugins.models import Installation
+        await sync_to_async(lambda: Installation.objects.filter(user__username='terminal-owner', plugin__target='/terminal').delete())()
+        connection = self.communicator()
+        with patch('terminal.consumers.Console') as console:
+            self.assertFalse((await connection.connect())[0])
+            console.assert_not_called()
+        await connection.disconnect()
 
     async def test_connected_owner_can_input_resize_and_receive_output(self):
         console = FakeConsole()

@@ -52,8 +52,10 @@ services:
       - "8088:8088"
     volumes:
       - ebooks_data:/app/media/ebooks
+      - avatars_data:/app/media/avatars
     command: sh -c "python manage.py migrate && daphne -b 0.0.0.0 -p 8088 MyWebsiteBackend.asgi:application"
 
 volumes:
   mysql_data:
   ebooks_data:
+  avatars_data:

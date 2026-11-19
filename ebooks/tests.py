@@ -8,6 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 
 from users.models.user_model import User
+from plugins.testing import install_tools
 from .models import Ebook
 from .parser import parse_book, archive_path
 
@@ -37,6 +38,8 @@ class EbookTests(TestCase):
         self.directory = Path(temporary.name)
         self.user = User.objects.create(username='reader', password='unused', email='reader@example.test')
         self.other = User.objects.create(username='other', password='unused', email='other@example.test')
+        install_tools(self.user, '/ebooks')
+        install_tools(self.other, '/ebooks')
         self.login(self.user)
 
     def login(self, user):

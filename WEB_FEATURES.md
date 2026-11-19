@@ -1,5 +1,15 @@
 # 网站终端与电子书部署
 
+## Entertainment 插件市场与头像
+
+更新前后端后，在后端实际 Python 环境执行 `python manage.py migrate`，应用 `users.0012_user_avatar`、`plugins.0001_initial`、`plugins.0002_builtin_tools`。启动时会有计时器、奇门遁甲、计算器、书法和篆刻学习等内置插件。已有高级用户权限继续限制摄像头与终端，安装插件不提升权限。没有额外数据库服务或 npm/Python 依赖需要安装。
+
+Entertainment 是新增英文菜单，学习页面的课程进度、笔记、手写练习与印稿设置按账号保存在当前浏览器，不跨设备同步。插件安装记录、发布信息存数据库，可跨设备使用。用户可发布 HTTP/HTTPS 网页工具入口，支持草稿、编辑和下架；网页工具在新标签打开，不上传执行后端脚本。管理员可在 Django 后台管理市场内容。只更新前端而没有同步后端，会导致新菜单排序保存或插件接口不可用。
+
+头像通过 `/api/users/avatar/` 上传/删除，通过 `/api/users/avatar/<id>/` 获取。只允许当前登录账号改自己的头像，上传要求有效的静态 JPEG、PNG、WebP，最大 3 MB、1200 万像素。后端转为最长边 512 像素的 PNG 并去除原始元数据。文件保存在 `AVATAR_ROOT`，默认 `media/avatars/`；数据库仅记录文件名。应保持目录可写，备份数据库时一起备份头像和其他媒体目录。
+
+Docker Compose 已补入 `avatars_data:/app/media/avatars` 持久卷。升级时保留已有数据库和媒体卷，执行 `docker compose up -d --build`，不要删除数据卷。其他容器部署方式也须持久挂载头像目录。插件和头像使用既有 `/api/` 转发，不要另建直接公开整个 `media` 目录的 Nginx alias。
+
 新增独立 Django app：`terminal` 和 `ebooks`。前端入口分别在 **Tools → 服务器终端**、**Media Hub → 电子书**；旧的菜单排序会自动补上新入口。
 
 ## 更新部署
@@ -19,6 +29,16 @@ npm run build
 ```
 
 重启后端，同步根目录 Nginx 配置并检查、重载。示例代理端口是 8084，须与实际 Daphne 端口一致。终端新增 `/terminal/ws/` 的 WebSocket 代理；上传限制设置为 55 MB，配合默认 50 MB 电子书限制。HTTPS 页面使用 WSS。
+
+## 终端握手返回 HTTP 200
+
+`Unexpected response code: 200` 表示请求没有升级为 WebSocket。若响应内容是前端 HTML，通常是 `/terminal/ws/` 落入了 SPA 的 `index.html` 回退，应修复代理而非修改用户权限。
+
+前端仓库的 `MyWebsite/nginx.conf` 使用 **8083**；外层工作区的 `nginx.conf` 示例使用 **8084**；Docker Compose 使用 **8088**。HTTP 和 WebSocket 代理都应指向实际 Daphne 端口。终端 HTTP 接口走 `/api/terminal/`，WebSocket 走 `/terminal/ws/`。
+
+在树莓派运行 `sudo nginx -T`，找到处理当前 IP/域名的生效 `server`，同步前端仓库模板中的 `location = /terminal/ws/` 规则。该规则应使用 HTTP/1.1，传递 `Upgrade`、`Connection` 和原始 `Host` 头；`proxy_pass http://127.0.0.1:8083;` 的端口后不要加 `/`，以保留后端路径。后端应使用 Daphne 的 `MyWebsiteBackend.asgi:application`，不能使用仅支持 HTTP 的 WSGI 服务。
+
+修改配置后执行 `sudo nginx -t && sudo systemctl reload nginx`，刷新网页重新连接，在浏览器 Network → WS 确认成功响应为 `101 Switching Protocols`。只更新前端 dist 不会更新 Nginx 配置。
 
 ## 用户等级、摄像头与终端权限
 
@@ -86,6 +106,14 @@ export DJANGO_PUBLIC_ORIGINS='https://你的域名,https://备用域名'
 重启后端后刷新页面。URL 必须包含 `https://` 或 `http://`，不填写路径。HTTPS 在 Nginx 终止时，代理覆盖并发送 `Host`、`X-Forwarded-Proto`；Django 已配置读取该协议头。只应通过受控代理访问后端。前端继续发送 CSRF cookie 和 `X-CSRFToken`，并展示后端具体的 CSRF 错误。
 
 ## 验证
+
+### 账号语言与插件安装
+
+执行 `python manage.py migrate` 添加 `users_user.language`，取值为 `zh-CN` 或 `en`，已有账号默认中文。`GET/POST /users/language/` 按当前会话读取和保存偏好，POST 保留 CSRF 校验，不接受其他用户的 ID。登录后使用账号的数据库设置，注册时继承登录前选择的语言；游客选择保存在当前服务端会话中。
+
+登录页、导航栏与网站设置提供切换入口。界面文案、组件、提示和学习说明随语言切换；文章、聊天、用户名、社区插件介绍及书法练习字保留原文。
+
+内置工具同样要求安装。`GET /plugins/access/` 返回账号的完整内置工具权限。`can_install` 表示可以安装，`can_use` 同时要求已安装、已发布及高级用户权限。前端按安装情况展示菜单并保护直接路由，后端中间件验证工具 API，终端 WebSocket 再次验证安装状态。卸载终端会请求关闭正在运行的会话；摄像头持续验证权限。无需重新安装已存在的安装记录。
 
 测试使用独立的内存 SQLite、缓存和通道层，不访问部署数据库或 Redis：
 
