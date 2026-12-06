@@ -12,7 +12,7 @@ class EntertainmentMenuTests(TestCase):
         self.assertEqual(payload['submenu_orders']['entertainment'], ['calligraphy', 'sealCarving'])
 
     def test_custom_entertainment_order_round_trips_through_database(self):
-        User.objects.create(username='arts-reader', email='arts@example.test', password='unused')
+        User.objects.create(username='arts-reader', email='arts@example.test', password='unused', is_advanced=True)
         session = self.client.session
         session['user'] = 'arts-reader'
         session.save()

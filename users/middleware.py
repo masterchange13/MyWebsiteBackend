@@ -11,6 +11,7 @@ class WebsiteLoginMiddleware(MiddlewareMixin):
         '/site-settings/': {'GET', 'HEAD'},  # Appearance of the sign-in page.
         '/users/language/': {'GET', 'POST', 'HEAD'},
         '/users/login/': {'POST'},
+        '/management/login/': {'POST'},
         '/users/register/': {'POST'},
         '/users/check-username/': {'GET', 'HEAD'},
     }

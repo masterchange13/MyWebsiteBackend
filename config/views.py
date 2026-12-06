@@ -9,6 +9,9 @@ import json
 
 from config.models import Feedback, WebsiteSetting
 from users.models.user_model import User
+from website_admin.access import advanced_required
+from website_admin.models import AuditLog
+from django.db import transaction
 
 DEFAULT_TOP_LEVEL_ORDER = ['media', 'tools', 'entertainment', 'plugins', 'chat', 'navigator', 'appLauncher', 'blog', 'guide', 'feedback', 'author', 'siteSettings', 'systemMonitor']
 DEFAULT_SUBMENU_ORDERS = {
@@ -115,9 +118,12 @@ def get_website_settings(_request):
 
 
 @require_http_methods(["POST"])
+@advanced_required
+@transaction.atomic
 def save_website_settings(request):
-    if not _get_request_user(request):
-        return JsonResponse({'code': 401, 'message': '未登录', 'data': {}}, status=401)
+    operator = User.objects.select_for_update().get(pk=request.operator.pk)
+    if not operator.is_advanced:
+        return JsonResponse({'code': 403, 'message': '管理端仅限高级用户使用。', 'data': {}}, status=403)
 
     data = json.loads(request.body or '{}')
     payload = _normalize_settings_payload(data)
@@ -147,6 +153,8 @@ def save_website_settings(request):
         'submenu_orders',
         'update_time',
     ])
+    AuditLog.objects.create(actor=operator, actor_name=operator.username, resource='settings', object_id=str(setting.pk),
+                            object_label='网站配置', action='update', fields=list(payload))
     return JsonResponse({'code': 200, 'message': 'success', 'data': _serialize_website_settings(setting)})
 
 @require_http_methods(["POST"])

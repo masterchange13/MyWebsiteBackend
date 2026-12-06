@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'terminal.apps.TerminalConfig',
     'ebooks.apps.EbooksConfig',
     'plugins.apps.PluginsConfig',
+    'website_admin.apps.WebsiteAdminConfig',
     'chat',
     'document',
     'file',

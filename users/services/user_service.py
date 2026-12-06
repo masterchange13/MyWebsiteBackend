@@ -7,7 +7,7 @@ from django.http import JsonResponse, HttpResponse
 from chat.services import presence_service
 from users.models.user_model import User
 from users.avatar import avatar_url
-from django.contrib.auth.hashers import check_password, make_password
+from django.contrib.auth.hashers import check_password, make_password, identify_hasher, is_password_usable
 
 ONLINE_BROADCAST_GROUP = "chat_online_broadcast"
 
@@ -54,35 +54,47 @@ def test(request):
 # 该函数用于处理用户的登录请求
 # 参数:
 #     request: 包含用户请求信息的对象，可能包含用户名、密码等信息
-def login(request):
-    data = json.loads(request.body or '{}')
-
-    username = data.get('username')
-    password = data.get('password')
-
-    if not username or not password:
-        return JsonResponse({'code': 400, 'message': '缺少用户名或密码', 'data': {}}, status=400)
-
+def authenticate_credentials(username, password):
+    if not isinstance(username, str) or not isinstance(password, str) or not username or not password:
+        return None
     u = User.objects.filter(username=username).first()
     if not u:
-        return JsonResponse({'code': 400, 'message': '用户名或密码错误', 'data': {}}, status=400)
-
+        return None
     ok = False
     try:
         ok = check_password(password, u.password)
     except Exception:
         ok = False
-    if not ok and u.password == password:
+    try:
+        identify_hasher(u.password)
+        encoded = True
+    except ValueError:
+        encoded = False
+    if not ok and not encoded and is_password_usable(u.password) and u.password == password:
         u.password = make_password(password)
         u.save(update_fields=['password'])
         ok = True
 
-    if ok:
-        request.session['user'] = username
-        request.session['language'] = u.language
-        presence_service.mark_login(username)
-        _broadcast_online_status(username, True)
-        _broadcast_online_snapshot()
+    return u if ok else None
+
+
+def start_session(request, user):
+    request.session.cycle_key()
+    request.session['user'] = user.username
+    request.session['language'] = user.language
+    presence_service.mark_login(user.username)
+    _broadcast_online_status(user.username, True)
+    _broadcast_online_snapshot()
+
+
+def login(request):
+    data = json.loads(request.body or '{}')
+    username, password = data.get('username'), data.get('password')
+    if not username or not password:
+        return JsonResponse({'code': 400, 'message': '缺少用户名或密码', 'data': {}}, status=400)
+    user = authenticate_credentials(username, password)
+    if user:
+        start_session(request, user)
         return JsonResponse({'code': 200, 'message': 'success', 'data': {}})
 
     return JsonResponse({'code': 400, 'message': '用户名或密码错误', 'data': {}}, status=400)
