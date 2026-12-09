@@ -3,8 +3,10 @@ from users import views
 from users import avatar
 from users.language import language_preference
 from users.availability import check_username
+from config.appearance import appearance
 
 urlpatten = [
+        path('appearance/', appearance),
         path('check-username/', check_username),
         path('language/', language_preference),
         path('avatar/', avatar.update_avatar),

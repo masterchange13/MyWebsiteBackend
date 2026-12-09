@@ -1,5 +1,9 @@
 # MyWebsiteBackend
 
+新增网站更新日志 `changelog`，登录用户查看发布历史，高级用户通过管理端维护双语说明与实际变更日期。部署时执行 `python manage.py migrate` 创建表并导入两条初始记录，详情见 [网站更新日志](WEB_FEATURES.md#网站更新日志)。
+
+新增科研学习应用 `research`，包括账号私有的论文笔记、研究计划、实验记录及六个学习单元的完成进度。部署和接口说明见 [科研学习](WEB_FEATURES.md#科研学习)。更新后执行 `python manage.py migrate`，重启 Daphne，并同步部署前端构建产物。
+
 网站终端、电子书与 Navigator HTTPS/CSRF 配置见 [新增功能部署说明](WEB_FEATURES.md)。
 
 系统监控支持自动识别树莓派、Windows 和 Linux，安装、平台设置及故障排查见 [系统监控部署说明](SYSTEM_MONITOR.md)。

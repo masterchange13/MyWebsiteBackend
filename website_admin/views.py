@@ -196,6 +196,8 @@ def mutate(request, resource, object_id=None):
                 item.user, item.author = operator, operator.username
             for key, value in data.items():
                 setattr(item, key, value)
+            if resource == 'releases' and item.is_published and (not item.title_en.strip() or not item.content_en.strip()):
+                raise InputError('发布前请补全中文与英文标题和变更内容。')
             item.full_clean()
             item.save()
             changed = list(data) + (['password_changed'] if password else [])

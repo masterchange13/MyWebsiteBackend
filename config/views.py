@@ -13,7 +13,7 @@ from website_admin.access import advanced_required
 from website_admin.models import AuditLog
 from django.db import transaction
 
-DEFAULT_TOP_LEVEL_ORDER = ['media', 'tools', 'entertainment', 'plugins', 'chat', 'navigator', 'appLauncher', 'blog', 'guide', 'feedback', 'author', 'siteSettings', 'systemMonitor']
+DEFAULT_TOP_LEVEL_ORDER = ['media', 'tools', 'research', 'entertainment', 'plugins', 'chat', 'navigator', 'appLauncher', 'blog', 'changelog', 'guide', 'feedback', 'author', 'appearance', 'siteSettings', 'systemMonitor']
 DEFAULT_SUBMENU_ORDERS = {
     'entertainment': ['calligraphy', 'sealCarving'],
     'media': ['video', 'document', 'music', 'ebooks', 'transfer', 'todoList'],

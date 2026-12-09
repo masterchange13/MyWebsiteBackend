@@ -105,6 +105,37 @@ export DJANGO_PUBLIC_ORIGINS='https://你的域名,https://备用域名'
 
 重启后端后刷新页面。URL 必须包含 `https://` 或 `http://`，不填写路径。HTTPS 在 Nginx 终止时，代理覆盖并发送 `Host`、`X-Forwarded-Proto`；Django 已配置读取该协议头。只应通过受控代理访问后端。前端继续发送 CSRF cookie 和 `X-CSRFToken`，并展示后端具体的 CSRF 错误。
 
+## 科研学习
+
+入口 `/#/research`，所有已登录网站账号可用，不要求高级用户或插件安装。六个原创中英文单元覆盖研究问题、文献检索、论文阅读、研究设计、可复现性和学术表达，包含练习产出。课程文案随前端发布，完成状态存储在数据库。
+
+`research_researchentry` 保存三类结构化记录（`paper`、`plan`、`experiment`）；`research_researchprogress` 保存每位用户的完成单元。接口仅查询当前会话所属用户的数据，不接受其他用户 ID，不公开科研记录。写请求继续要求 CSRF，响应禁止缓存。
+
+| 接口 | 用途 |
+| --- | --- |
+| `GET /research/overview/` | 各类记录数量、未完成且已过截止日期的计划数量、学习进度 |
+| `GET/POST /research/entries/` | 列表与创建；列表支持 `kind`、`status`、标题关键词 `q`、`page`，每页 20 条 |
+| `GET/PATCH/DELETE /research/entries/<id>/` | 本人记录查看、修改、删除；修改与删除需要当前 `version`，过期版本返回可读的冲突提示 |
+| `POST/DELETE /research/progress/<lesson>/` | 标记或撤销单元完成状态 |
+
+记录标题最多 200 字，结构化字段每项最多 20000 字。论文链接只接受 HTTP/HTTPS；此版本不下载或解析链接内容。前端支持单条 Markdown 导出、未保存离开提示及手机布局。保存后可以跨设备读取，编辑期间不自动保存。
+
+部署前备份数据库，然后在目标 NAS/树莓派的后端虚拟环境内执行 `python manage.py migrate`，创建 `research.0001_initial` 的两张表并应用其他待执行迁移。重启 Daphne，同步部署完整前端 `dist`。无需新依赖，接口沿用现有 `/api/` 代理（浏览器地址为 `/api/research/...`）。本地开发迁移不会同步修改 NAS 数据库。
+
+可运行 `python manage.py test research --settings=MyWebsiteBackend.test_settings`，验证普通用户可用、未登录拦截、账号隔离、输入校验、版本冲突、查询分页、逾期统计、进度持久化和 CSRF。
+
+## 网站更新日志
+
+前端阅读入口 `/#/changelog`，管理入口 `/#/manage/releases`。新增 `changelog.Release` 模型（数据库表 `changelog_release`），保存唯一版本号、中英文标题与纯文本内容、变更类型、实际变更日期、发布状态和创建/更新时间。日期取记录字段，不使用访问当天的日期。
+
+`GET /changelog/` 供登录用户查看已发布说明；支持 `q`（版本、中英文标题与正文）、`kind`（`added`/`improved`/`fixed`/`security`）、`page`，每页 10 条，按变更日期和编号倒序。草稿不会返回，响应禁止缓存；部署后地址为 `/api/changelog/`，沿用现有代理。
+
+高级用户通过现有 `/management/records/releases/` 和 `/management/records/releases/<id>/` 新建、查看、修改。每次请求从数据库验证高级身份，写操作在事务内再次检查并保留 CSRF 校验，写入操作日志。发布前必须具备两种语言的说明。禁止删除记录；取消发布即可撤回展示。版本号重复和日期格式错误会拒绝保存。
+
+目标服务器备份数据库后执行 `python manage.py migrate`，应用 `changelog.0001_initial` 和 `0002_initial_releases`。初始迁移补入 2026-12-09 的科研学习与更新日志两条说明，不推断旧功能的发布日期；迁移只执行一次，后续重新部署不会覆盖管理员修改。重启 Daphne 并更新完整前端 `dist`。后续每次功能发布时，应在后台追加记录，准确填写版本、日期、影响和中英文说明；代码提交不会自动变为发布记录。
+
+验证命令：`python manage.py test changelog website_admin --settings=MyWebsiteBackend.test_settings`。覆盖登录与高级权限、草稿隔离、发布与撤回、持久化、管理审计、双语要求、日期与类型校验、搜索筛选分页、版本唯一性和 CSRF。
+
 ## 验证
 
 ### 独立网站管理端

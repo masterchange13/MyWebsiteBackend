@@ -48,6 +48,8 @@ INSTALLED_APPS = [
     'ebooks.apps.EbooksConfig',
     'plugins.apps.PluginsConfig',
     'website_admin.apps.WebsiteAdminConfig',
+    'research.apps.ResearchConfig',
+    'changelog.apps.ChangelogConfig',
     'chat',
     'document',
     'file',

@@ -3,6 +3,7 @@ from config.models import Feedback
 from document.models.document_model import Document
 from document.models.comment_model import Comment
 from plugins.models import Plugin
+from changelog.models import Release
 from users.models.user_model import User
 from .models import AuditLog
 
@@ -12,6 +13,13 @@ def field(key, label, kind='text', required=False, choices=None, limit=None, cre
 
 
 SPECS = {
+    'releases': dict(model=Release, title='更新日志管理', search=['version', 'title', 'title_en', 'content', 'content_en'], create=True, delete=False,
+        columns=[('id', '编号'), ('version', '版本号'), ('title', '中文标题'), ('kind', '变更类型'), ('release_date', '变更日期'), ('is_published', '已发布')],
+        fields=[field('version', '版本号', required=True, limit=60), field('release_date', '变更日期', 'date', True),
+                field('kind', '变更类型', 'select', choices=[['added', '新增'], ['improved', '优化'], ['fixed', '修复'], ['security', '安全']]),
+                field('title', '中文标题', required=True, limit=200), field('title_en', '英文标题', limit=200),
+                field('content', '中文变更内容', 'textarea', True, limit=30000), field('content_en', '英文变更内容', 'textarea', limit=30000),
+                field('is_published', '已发布', 'boolean')]),
     'users': dict(model=User, title='用户管理', search=['username', 'email'], create=True, delete=False,
         columns=[('id', '编号'), ('username', '用户名'), ('email', '邮箱'), ('is_advanced', '高级用户'), ('language', '语言'), ('created_time', '创建时间')],
         fields=[field('username', '用户名', required=True, limit=255, create_only=True), field('email', '邮箱', 'email', True, limit=254),
@@ -38,6 +46,8 @@ SPECS = {
 
 def queryset(resource):
     items = SPECS[resource]['model'].objects.all()
+    if resource == 'releases':
+        return items.order_by('-release_date', '-pk')
     if resource == 'plugins':
         items = items.annotate(install_count=Count('installations'))
     if resource == 'feedback':

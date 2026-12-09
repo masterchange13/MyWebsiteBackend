@@ -36,3 +36,10 @@ class WebsiteSetting(models.Model):
     submenu_orders = models.JSONField(default=dict)
     created_time = models.DateTimeField(auto_now_add=True)
     update_time = models.DateTimeField(auto_now=True)
+
+
+class UserAppearance(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='appearance')
+    settings = models.JSONField(default=dict)
+    version = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)

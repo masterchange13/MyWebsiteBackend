@@ -44,6 +44,8 @@ urlpatterns = [
     path('ebooks/', include('ebooks.urls')),
     path('plugins/', include('plugins.urls')),
     path('management/', include('website_admin.urls')),
+    path('research/', include('research.urls')),
+    path('changelog/', include('changelog.urls')),
     path('test/', login_views.index, name='index'),
     path('admin/', admin.site.urls),
     path('users/', include(users_urls.urlpatten)),
