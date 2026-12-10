@@ -144,7 +144,7 @@ export DJANGO_PUBLIC_ORIGINS='https://你的域名,https://备用域名'
 
 支持 `theme`、`density`、`surface_style`、`corner_style`、`font_scale`、布尔值 `show_petals`、`accent_color`、`background_color`、`text_color`。预设值限定为现有选项，颜色仅接受空值或六位十六进制 `#RRGGBB`，不接收任意 CSS、脚本或外部资源 URL。个人记录不会修改 `WebsiteSetting` 中的全站标题、菜单及默认主题；没有个人设置时自动沿用全站外观。
 
-选择预设主题时，前端清除三项自定义颜色，以便完整显示新主题；其他布局、阅读、动效设置保留。也可重新应用当前主题的配色，随后继续自定义。所有变化先预览，点击保存后才更新数据库，取消预览恢复原有记录。2026-12-10 的修复日志由 `changelog.0004_theme_switch_fix` 导入，不修改已有账号的样式数据。
+选择预设主题时，前端清除三项自定义颜色，以便完整显示新主题；其他布局、阅读、动效设置保留。也可重新应用当前主题的配色，随后继续自定义。点击主题卡片会立即应用并调用保存接口，仅提交基于已保存阅读偏好的新配色，自动保存成功后离开页面无需确认；失败时恢复原样式。手动修改配色、字号、布局等仍先预览，再点击保存，取消预览恢复原有记录。2026-12-10 的配色修复日志由 `changelog.0004_theme_switch_fix` 导入，直接切换改进由 `changelog.0006_direct_theme_switch` 导入，均不改写已有账号样式。
 
 执行 `python manage.py migrate` 应用 `config.0004_userappearance` 和 `changelog.0003_personal_appearance`，后者补入本功能的更新日志。重启后端并发布前端完整构建，无需新依赖。验证：`python manage.py test config.test_appearance --settings=MyWebsiteBackend.test_settings`。
 
