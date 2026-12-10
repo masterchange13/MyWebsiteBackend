@@ -136,6 +136,28 @@ export DJANGO_PUBLIC_ORIGINS='https://你的域名,https://备用域名'
 
 验证命令：`python manage.py test changelog website_admin --settings=MyWebsiteBackend.test_settings`。覆盖登录与高级权限、草稿隔离、发布与撤回、持久化、管理审计、双语要求、日期与类型校验、搜索筛选分页、版本唯一性和 CSRF。
 
+## 用户个性化样式
+
+所有登录账号均可使用 `/#/appearance`。配置保存在 `config.UserAppearance`（`config_userappearance`），通过一对一关系绑定账号，不存浏览器本地作为唯一配置源。前端进入功能页后读取，登录页采用全站默认；高级用户编辑 `/siteSettings` 或 `/manage/settings` 时预览全站设置，离开后恢复个人外观。
+
+`GET /users/appearance/` 返回当前账号的 `settings` 和 `version`；新账号或跟随默认时 `settings` 为 `{}`。`POST` 接收完整的 `{settings, version}`，`DELETE` 接收 `{version}` 以恢复默认。保存和恢复都增加版本号，并锁定所属账号；过期版本返回 409 的可读提示。恢复默认仍保留版本号，防止旧页面以初始版本覆盖。接口不接受其他用户标识，普通用户可用，保留登录及 CSRF 校验，响应禁止缓存。
+
+支持 `theme`、`density`、`surface_style`、`corner_style`、`font_scale`、布尔值 `show_petals`、`accent_color`、`background_color`、`text_color`。预设值限定为现有选项，颜色仅接受空值或六位十六进制 `#RRGGBB`，不接收任意 CSS、脚本或外部资源 URL。个人记录不会修改 `WebsiteSetting` 中的全站标题、菜单及默认主题；没有个人设置时自动沿用全站外观。
+
+选择预设主题时，前端清除三项自定义颜色，以便完整显示新主题；其他布局、阅读、动效设置保留。也可重新应用当前主题的配色，随后继续自定义。所有变化先预览，点击保存后才更新数据库，取消预览恢复原有记录。2026-12-10 的修复日志由 `changelog.0004_theme_switch_fix` 导入，不修改已有账号的样式数据。
+
+执行 `python manage.py migrate` 应用 `config.0004_userappearance` 和 `changelog.0003_personal_appearance`，后者补入本功能的更新日志。重启后端并发布前端完整构建，无需新依赖。验证：`python manage.py test config.test_appearance --settings=MyWebsiteBackend.test_settings`。
+
+### 个人主题库
+
+`config.UserTheme`（`config_usertheme`）按账号保存独立的名称与配色快照（基础 `theme` 和三项颜色），不包含字号、布局和动效。保存自定义配色时，在同一事务中新增主题并更新当前外观；对账号加锁后，以配色指纹去重，同一账号的主题名称与配色指纹均唯一。修改旧配色会产生新主题，不覆盖旧快照。
+
+`GET/POST/DELETE /users/appearance/` 的返回值增加账号所属的 `themes` 列表，每项为 `id`、`name`、`palette`。POST 可选 `theme_name`，最多 60 字，不允许控制字符；留空按用户语言自动命名。新增主题名称冲突时返回可读提示，当前外观与版本都不会部分更新。没有新配色时复用原主题；恢复默认保留主题库。
+
+`DELETE /users/appearance/themes/<id>/` 接收当前 `{version}`，仅允许删除本人主题，保留当前应用的配色并增加外观版本。保留登录、CSRF、禁止缓存与冲突校验。前端个人主题卡片只应用经过校验的主题和颜色，名称按用户内容显示，不作为 HTML 解析。
+
+部署执行 `python manage.py migrate`，应用 `config.0005_usertheme` 和 `changelog.0005_saved_personal_themes`。前者创建主题表，并将已有自定义颜色复制成个人主题，保留原来的外观与版本；后者记录本次变更。随后重启 Daphne、部署新 `dist`。「示例按钮」现在会显示点击提示和次数，仅演示交互，不保存外观。
+
 ## 验证
 
 ### 独立网站管理端

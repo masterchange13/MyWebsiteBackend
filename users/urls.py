@@ -3,10 +3,11 @@ from users import views
 from users import avatar
 from users.language import language_preference
 from users.availability import check_username
-from config.appearance import appearance
+from config.appearance import appearance, delete_theme
 
 urlpatten = [
         path('appearance/', appearance),
+        path('appearance/themes/<int:theme_id>/', delete_theme),
         path('check-username/', check_username),
         path('language/', language_preference),
         path('avatar/', avatar.update_avatar),

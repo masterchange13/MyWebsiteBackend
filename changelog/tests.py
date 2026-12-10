@@ -60,13 +60,17 @@ class ChangelogTests(TestCase):
         self.assertEqual(self.send('patch', f"/management/records/releases/{draft.json()['data']['id']}/", {'is_published': True}).status_code, 400)
 
     def test_date_order_filters_search_and_pagination(self):
+        Release.objects.all().delete()
         Release.objects.bulk_create([Release(**self.data(version=f'search-{i}', release_date=date(2025, 1, 1), kind='fixed')) for i in range(13)])
         data = self.client.get('/changelog/', {'q': 'search', 'kind': 'fixed', 'page': 2}).json()['data']
         self.assertEqual(data['total'], 13); self.assertEqual(len(data['items']), 3)
         self.assertEqual(data['items'][0]['version'], 'search-2')
-        notes = self.client.get('/changelog/').json()['data']['items']
-        self.assertEqual(notes[0]['release_date'], '2026-12-09')
         self.assertEqual(self.client.get('/changelog/', {'q': 'English notes'}).json()['data']['total'], 13)
+        newest = Release.objects.create(**self.data(version='newest', release_date=date(2026, 12, 10)))
+        Release.objects.create(**self.data(version='older', release_date=date(2020, 1, 1)))
+        notes = self.client.get('/changelog/').json()['data']['items']
+        self.assertEqual(notes[0]['id'], newest.pk)
+        self.assertEqual(notes[0]['release_date'], '2026-12-10')
         for params in [{'kind': 'invalid'}, {'page': 'bad'}, {'page': 0}, {'page': 10**20}]:
             self.assertEqual(self.client.get('/changelog/', params).status_code, 400)
 

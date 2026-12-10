@@ -43,3 +43,18 @@ class UserAppearance(models.Model):
     settings = models.JSONField(default=dict)
     version = models.PositiveIntegerField(default=0)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+class UserTheme(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='appearance_themes')
+    name = models.CharField(max_length=60)
+    palette = models.JSONField(default=dict)
+    fingerprint = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-pk']
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'name'], name='appearance_theme_user_name'),
+            models.UniqueConstraint(fields=['user', 'fingerprint'], name='appearance_theme_user_palette'),
+        ]
